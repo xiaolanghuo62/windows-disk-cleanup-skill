@@ -1,8 +1,11 @@
+**语言 / Language**：**简体中文** | [English](./README_EN.md)
+
 # Windows Disk Cleanup Skill
 
 > **专为中文 Windows 生态打造的 AI 安全磁盘清理 Skill** — 先只读盘点、三类风险分级、四重防误删核验，再由你拍板释放上百 GB 空间。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-0ea5e9.svg)](#)
 [![OS: Windows 10/11](https://img.shields.io/badge/OS-Windows%2010%2F11-0078D6.svg)](#)
 [![PowerShell: 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE.svg)](#)
 [![Compatible: Antigravity / Claude Code / Codex](https://img.shields.io/badge/Agent-Antigravity%20%7C%20Claude%20Code%20%7C%20Codex-blueviolet.svg)](#快速安装与多平台配置)
@@ -35,13 +38,26 @@
 
 本项目遵循通用 `SKILL.md` 规范，脚本路径会自动基于 Skill 安装目录动态定位，支持 **Antigravity**、**Claude Code**、**Codex** 等主流 AI Agent。
 
-### 1. 克隆或下载仓库
+### 1. 一行命令完成安装（推荐）
 
 ```powershell
-git clone https://github.com/xiaolanghuo62/windows-disk-cleanup-skill.git
+git clone https://github.com/xiaolanghuo62/windows-disk-cleanup-skill.git; cd windows-disk-cleanup-skill; powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-### 2. 按你使用的 AI Agent 复制到对应 Skill 目录
+`install.ps1` 默认会自动检测本机已存在的 AI Agent 配置目录（`~/.gemini`、`~/.claude`、`~/.codex`）并提示确认安装，**仅复制 `SKILL.md` 与 `scripts\scan-disk.ps1`，绝不触碰或覆盖无关配置**。也可直接传参指定目标平台：
+
+```powershell
+# 指定单个或全部平台安装
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Platform Antigravity
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Platform ClaudeCode
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Platform Codex
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Platform All
+
+# 预览将安装的路径（不写入任何文件）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Platform All -WhatIf
+```
+
+### 2. 手动复制路径对照（备选）
 
 | AI 平台 | 全局安装路径（推荐） | 快速复制命令（PowerShell） |
 | --- | --- | --- |
@@ -104,11 +120,13 @@ git clone https://github.com/xiaolanghuo62/windows-disk-cleanup-skill.git
 ```text
 windows-disk-cleanup-skill/
 ├── SKILL.md                   # Skill 核心指令（含 YAML Frontmatter、扫描清单与安全红线）
+├── install.ps1                # 一键多平台安装脚本（支持自动检测与指定平台安装）
 ├── scripts/
 │   └── scan-disk.ps1          # 100% 纯只读 PowerShell 扫描脚本（跳过 ReparsePoint）
 ├── examples/
 │   └── sample-report.md       # 完全脱敏的三类分级与清理验收示例报告
-├── README.md                  # 项目说明文档
+├── README.md                  # 中文说明文档
+├── README_EN.md               # 英文说明文档
 ├── LICENSE                    # MIT 开源协议
 └── .gitignore                 # Git 忽略规则
 ```
