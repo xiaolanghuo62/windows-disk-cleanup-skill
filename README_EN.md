@@ -5,7 +5,8 @@
 > **An engineering-grade, safety-first AI disk cleanup Skill tailored for Windows 10/11 (with deep adaptation for the Chinese Windows ecosystem)** — strictly read-only inspection first, 3-tier risk classification, 4 pre-delete safeguards, and human approval before touching a single byte.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-0ea5e9.svg)](#)
+[![Version: v1.2.0](https://img.shields.io/badge/Version-v1.2.0-0ea5e9.svg)](#)
+[![CI](https://github.com/xiaolanghuo62/windows-disk-cleanup-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolanghuo62/windows-disk-cleanup-skill/actions/workflows/ci.yml)
 [![OS: Windows 10/11](https://img.shields.io/badge/OS-Windows%2010%2F11-0078D6.svg)](#)
 [![PowerShell: 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE.svg)](#)
 [![Compatible: Antigravity / Claude Code / Codex](https://img.shields.io/badge/Agent-Antigravity%20%7C%20Claude%20Code%20%7C%20Codex-blueviolet.svg)](#quick-install--multi-platform-setup)
@@ -21,16 +22,16 @@ Asking an AI agent to "clean up my C: drive" without guardrails—or trusting ag
 - **Mixed Download Folders**: Many developers install portable tools (VS Code, Git, Node, CAD tools) directly inside a custom browser download folder; wiping it blindly destroys active environments.
 - **Missing the Real Space Hogs**: Conventional cleaners focus on a few hundred MB of browser cache while missing tens of GB of **abandoned WeGame / Steam `downloading` caches**, **NVIDIA App OTA installer leftovers**, **duplicate `.zip` + extracted installer folders**, and **`$WINDOWS.~TMP` upgrade remnants**.
 
-### Core Engineering Safeguards
+### Core Engineering Safeguards (v1.2.0)
 
-1. **100% Read-Only First**: The bundled [scripts/scan-disk.ps1](./scripts/scan-disk.ps1) contains zero write/delete operations. No file is touched until you explicitly approve item IDs.
-2. **Mandatory 3-Tier Risk Classification**: Every scan produces structured tables split into **Low Risk (Safe to Clean)**, **Medium Risk (Requires Confirmation)**, and **High Risk (Protected Whitelist)** with exact paths, sizes, and last-modified dates.
-3. **4 Pre-Delete Verification Checks**:
-   - **PS 5.1 Nested `ReparsePoint` Stack Guard**: Runs a non-traversing stack-based directory check (`Test-HasReparsePoint`) across the target and all nested subdirectories before any recursive deletion.
-   - **Active Process Detection**: Verifies `Get-Process` before deleting any suspected duplicate software folder.
-   - **Registry, Env Var & Shortcut Verification**: Cross-checks `JAVA_HOME`, `PATH`, running database services (`SQL Server`, `MySQL`, etc.), game install registries, and `.lnk` targets.
-   - **Graceful Privilege Degradation**: On non-elevated shells, skips restricted Windows system caches cleanly and directs you to **Windows Settings → Storage → Temporary Files**—never retries blindly or bypasses ACLs.
-4. **Tiered & Reversible Deletion**: Low-risk pure caches are emptied while preserving parent folders; **medium-risk directories and large uncertain files default to `.NET SendToRecycleBin`** for one-click recovery.
+1. **100% Read-Only First + Parallel C# Speedup**: [scripts/scan-disk.ps1](./scripts/scan-disk.ps1) uses inline C# `Parallel.ForEach` for 3×–5× faster scans, adds deduplicated `-Mode QuickAudit` & `-Json` output, and calculates true Recycle Bin folder sizes via `$Recycle.Bin\<CurrentUserSID>`.
+2. **Strict `L` / `M` / `G` / `H` Tier Separation**: Separates AI-recyclable medium-risk items (`M`) from in-app guided items (`G` — WeChat, QQ, Feishu, Steam game migration) so batch approvals never accidentally target chat histories.
+3. **Code-Enforced Cleanup Engine ([scripts/safe-clean.ps1](./scripts/safe-clean.ps1))**: Moves guardrails from prompt instructions into deterministic PowerShell 5.1 code:
+   - **Hardcoded Protection Whitelist**: Rejects `C:\Windows`, `Program Files`, `pagefile.sys`, chat stores, user root folders, and any directory containing `.git`.
+   - **Nested `ReparsePoint` Stack Pre-Check**: Blocks any root or nested junction/symlink before recursive deletion.
+   - **Active Process Blocker**: Checks live `Get-Process` executable paths before removing suspected duplicate software folders.
+   - **Reversible by Default (`-Action Recycle`)**: Uses `.NET SendToRecycleBin` unless `-Action Delete` is explicitly passed, supports `-KeepParent` & `-WhatIf`, and reports immediate physical freed GB separately from recycled logical GB.
+4. **Automated Windows CI**: Ships [tests/test-skill.ps1](./tests/test-skill.ps1) + GitHub Actions (`windows-latest`) testing AST syntax, YAML validity, live nested NTFS junctions, whitelist rejection, and zero-overwrite install/uninstall.
 5. **Deep Chinese Windows Ecosystem Adaptation**: Covers **WeChat (`xwechat`), QQ, Feishu (Lark), WPS, Quark, WeGame, Steam, NVIDIA App, VS Code, Python `uv-cache`/`pip`, Node/npm**, and app-mover symlink scenarios.
 
 ---
@@ -114,12 +115,18 @@ Sanitized demo run (see full 3-tier tables and cleanup breakdown in **[examples/
 
 ```text
 windows-disk-cleanup-skill/
-├── SKILL.md                   # Core AI Skill instructions (YAML Frontmatter, checklists & safeguards)
-├── install.ps1                # One-click multi-platform installer (Antigravity / Claude Code / Codex)
+├── SKILL.md                   # Core AI Skill instructions (YAML Frontmatter, L/M/G/H tiers & safeguards)
+├── install.ps1                # One-click multi-platform installer/uninstaller (Auto / -Platform / -WhatIf / -Uninstall)
 ├── scripts/
-│   └── scan-disk.ps1          # 100% read-only PowerShell + inline C# scanner (ReparsePoint-safe)
+│   ├── scan-disk.ps1          # 100% read-only parallel C# scanner (SID Recycle Bin + QuickAudit + JSON)
+│   └── safe-clean.ps1         # Deterministic code-enforced cleanup engine (whitelist + nested symlink guard)
+├── tests/
+│   └── test-skill.ps1         # Automated E2E tests (AST, YAML, real NTFS junctions, whitelist, install/uninstall)
 ├── examples/
-│   └── sample-report.md       # Fully sanitized 3-tier report & cleanup verification sample
+│   └── sample-report.md       # Fully sanitized L/M/G/H report & dual-column space verification sample
+├── .github/
+│   ├── workflows/ci.yml       # Windows GitHub Actions CI workflow
+│   └── ISSUE_TEMPLATE/        # Bilingual cache-rule & bug-report GitHub templates
 ├── README.md                  # Chinese documentation
 ├── README_EN.md               # English documentation
 ├── LICENSE                    # MIT License
